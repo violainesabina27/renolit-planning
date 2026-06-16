@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planning Social Media — RENOLIT ALKORPLAN</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;color:#1a1a1a;font-size:14px;}
+
+/* TOPBAR */
+.topbar{background:#1B3A5C;color:white;padding:0 24px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.topbar h1{font-size:15px;font-weight:600;}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.topbar-right span{font-size:11px;opacity:.55;}
+
+/* MAIN NAV */
+.main-nav{display:flex;gap:0;background:white;border-bottom:1px solid #e5e7eb;padding:0 24px;}
+.nav-tab{padding:12px 18px;font-size:13px;font-weight:500;color:#888;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;background:none;border-top:none;border-left:none;border-right:none;}
+.nav-tab.active{color:#1B3A5C;border-bottom-color:#1B3A5C;}
+.nav-tab:hover:not(.active){color:#555;}
+
+/* LAYOUT */
+.page{display:none;padding:20px 24px;max-width:1100px;margin:0 auto;}
+.page.active{display:block;}
+
+/* CALENDAR HEADER */
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.cal-nav{display:flex;align-items:center;gap:10px;}
+.cal-title{font-size:18px;font-weight:600;color:#1B3A5C;min-width:160px;text-align:center;}
+.btn-nav{width:32px;height:32px;border-radius:8px;border:1px solid #e0e0e0;background:white;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:#555;}
+.btn-nav:hover{background:#f5f5f5;}
+.btn-add-post{background:#1B3A5C;color:white;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:500;cursor:pointer;}
+.btn-add-post:hover{background:#2E5F8A;}
+
+/* LEGEND */
+.cal-legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;background:white;padding:10px 14px;border-radius:10px;border:1px solid #e8e8e8;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:#666;}
+.leg-dot{width:11px;height:11px;border-radius:3px;}
+
+/* CALENDAR GRID */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:#e0e0e0;border-radius:12px;overflow:hidden;border:1px solid #e0e0e0;}
+.cal-day-header{background:#f8f8f8;padding:8px 4px;text-align:center;font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.05em;}
+.cal-day{background:white;min-height:120px;padding:6px;position:relative;cursor:pointer;}
+.cal-day:hover{background:#fafcff;}
+.cal-day.other-month{background:#fafafa;}
+.cal-day.other-month .day-num{color:#ccc;}
+.cal-day.today-cell{background:#fffbf0;}
+.day-num{font-size:12px;font-weight:600;color:#555;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between;}
+.day-num .today-dot{width:22px;height:22px;background:#1B3A5C;border-radius:50%;color:white;font-size:11px;display:flex;align-items:center;justify-content:center;}
+.day-num .add-day-btn{opacity:0;font-size:16px;color:#bbb;cursor:pointer;line-height:1;}
+.cal-day:hover .add-day-btn{opacity:1;}
+.post-pill{border-radius:6px;padding:4px 7px;font-size:10px;font-weight:600;margin-bottom:3px;cursor:pointer;line-height:1.3;position:relative;border-left:3px solid transparent;}
+.post-pill:hover{filter:brightness(.95);}
+.post-pill .pill-status{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:middle;flex-shrink:0;}
+.post-pill .pill-title{display:block;font-weight:700;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.post-pill .pill-format{display:block;font-size:9px;font-weight:400;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+
+/* STATUS COLORS */
+.status-dot-publie{background:#22c55e;}
+.status-dot-planifie{background:#f59e0b;}
+.status-dot-idee{background:#94a3b8;}
+.status-dot-aujourd-hui{background:#ef4444;}
+
+/* MORE POSTS */
+.more-pills{font-size:10px;color:#888;padding:2px 4px;cursor:pointer;}
+.more-pills:hover{color:#1B3A5C;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px;}
+.modal{background:white;border-radius:16px;padding:24px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;}
+.modal h2{font-size:16px;font-weight:600;color:#1B3A5C;margin-bottom:16px;}
+.field-label{font-size:11px;font-weight:600;color:#888;display:block;margin-bottom:4px;margin-top:12px;text-transform:uppercase;letter-spacing:.05em;}
+.field-label:first-of-type{margin-top:0;}
+.modal input,.modal select,.modal textarea{width:100%;padding:8px 11px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:13px;font-family:inherit;color:#222;outline:none;}
+.modal input:focus,.modal select:focus,.modal textarea:focus{border-color:#1B3A5C;}
+.modal textarea{height:80px;resize:vertical;}
+.modal-form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.modal-actions{display:flex;gap:8px;margin-top:18px;justify-content:flex-end;}
+.btn{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:1.5px solid #e0e0e0;background:white;color:#444;}
+.btn:hover{background:#f5f5f5;}
+.btn-primary{background:#1B3A5C;color:white;border-color:#1B3A5C;}
+.btn-primary:hover{background:#2E5F8A;}
+.btn-danger{background:#ef4444;color:white;border-color:#ef4444;}
+.btn-danger:hover{background:#dc2626;}
+
+/* POST DETAIL IN MODAL */
+.detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px;}
+.detail-cat{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;}
+.detail-title{font-size:15px;font-weight:600;margin-bottom:4px;}
+.detail-date{font-size:12px;color:#888;}
+.detail-idea{font-size:13px;color:#555;line-height:1.6;margin:10px 0;}
+.detail-tags{font-size:11px;color:#888;margin-top:4px;}
+.detail-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;padding:12px;background:#f8f9fa;border-radius:8px;}
+.stat-box{text-align:center;}
+.stat-box .sv{font-size:18px;font-weight:700;color:#1B3A5C;}
+.stat-box .sl{font-size:10px;color:#888;margin-top:2px;}
+.status-selector{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;}
+.status-btn{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;border:2px solid transparent;cursor:pointer;}
+.status-btn.selected{border-color:#1B3A5C;}
+
+/* IDEAS LIBRARY */
+.library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}
+.lib-section{background:white;border-radius:12px;border:1px solid #e8e8e8;overflow:hidden;}
+.lib-section-header{padding:12px 16px;font-size:13px;font-weight:700;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:8px;}
+.lib-section-header .count{font-size:11px;font-weight:500;color:#888;background:#f0f0f0;padding:2px 7px;border-radius:20px;}
+.lib-item{padding:10px 16px;border-bottom:1px solid #f8f8f8;cursor:pointer;transition:background .1s;}
+.lib-item:last-child{border-bottom:none;}
+.lib-item:hover{background:#f8faff;}
+.lib-item-title{font-size:12px;font-weight:500;color:#222;margin-bottom:3px;}
+.lib-item-meta{display:flex;gap:6px;align-items:center;}
+.lib-badge{font-size:10px;padding:1px 7px;border-radius:20px;font-weight:500;}
+.lib-used{font-size:10px;color:#22c55e;font-weight:600;}
+.lib-add-btn{width:100%;padding:10px;background:none;border:none;color:#1B3A5C;font-size:12px;font-weight:600;cursor:pointer;text-align:center;}
+.lib-add-btn:hover{background:#f0f5fb;}
+.search-bar{background:white;border:1.5px solid #e0e0e0;border-radius:8px;padding:8px 12px;font-size:13px;width:260px;outline:none;font-family:inherit;}
+.search-bar:focus{border-color:#1B3A5C;}
+.library-controls{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px;flex-wrap:wrap;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:#1B3A5C;color:white;padding:10px 18px;border-radius:8px;font-size:13px;z-index:300;opacity:0;transition:opacity .25s;pointer-events:none;}
+.toast.show{opacity:1;}
+
+/* KPI ROW */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.kpi{background:white;border-radius:10px;padding:14px 16px;border:1px solid #e8e8e8;}
+.kpi-label{font-size:11px;color:#888;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;}
+.kpi-val{font-size:24px;font-weight:700;color:#1B3A5C;}
+.kpi-sub{font-size:10px;color:#aaa;margin-top:2px;}
+
+@media(max-width:700px){
+  .kpi-row{grid-template-columns:1fr 1fr;}
+  .cal-day{min-height:70px;}
+  .modal-form-row{grid-template-columns:1fr;}
+  .library-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>Planning Social Media — RENOLIT ALKORPLAN</h1>
+  <div class="topbar-right">
+    <span>Particuliers · FB + IG</span>
+  </div>
+</div>
+
+<div class="main-nav">
+  <button class="nav-tab active" onclick="showPage('calendar',this)">Calendrier</button>
+  <button class="nav-tab" onclick="showPage('library',this)">Bibliothèque d'idées</button>
+</div>
+
+<!-- ═══════════════ CALENDRIER ═══════════════ -->
+<div class="page active" id="page-calendar">
+  <div class="kpi-row" id="kpi-row"></div>
+  <div class="cal-header">
+    <div class="cal-nav">
+      <button class="btn-nav" onclick="prevMonth()">&#8592;</button>
+      <div class="cal-title" id="cal-title"></div>
+      <button class="btn-nav" onclick="nextMonth()">&#8594;</button>
+    </div>
+    <button class="btn-add-post" onclick="openAddModal(null)">+ Ajouter un post</button>
+  </div>
+  <div class="cal-legend">
+    <span class="leg"><span class="leg-dot" style="background:#2E7D52"></span>TOUCH</span>
+    <span class="leg"><span class="leg-dot" style="background:#5B4FCF"></span>VOGUE</span>
+    <span class="leg"><span class="leg-dot" style="background:#C0712A"></span>Ceramics Evolve</span>
+    <span class="leg"><span class="leg-dot" style="background:#1A6B8A"></span>Technique</span>
+    <span class="leg"><span class="leg-dot" style="background:#8B4B8B"></span>Outil</span>
+    <span class="leg"><span class="leg-dot" style="background:#6B7280"></span>Inspirationnel</span>
+    <span class="leg" style="margin-left:8px"><span style="background:#C13584;color:white;font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px">IG</span> Instagram</span>
+    <span class="leg"><span style="background:#1877F2;color:white;font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px">FB</span> Facebook</span>
+    <span class="leg" style="margin-left:8px"><span class="pill-status status-dot-publie" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px"></span>Publié</span>
+    <span class="leg"><span class="pill-status status-dot-planifie" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px"></span>Planifié</span>
+    <span class="leg"><span class="pill-status status-dot-aujourd-hui" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px"></span>Aujourd'hui</span>
+    <span class="leg"><span class="pill-status status-dot-idee" style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px"></span>Idée</span>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+</div>
+
+<!-- ═══════════════ BIBLIOTHÈQUE ═══════════════ -->
+<div class="page" id="page-library">
+  <div class="library-controls">
+    <input class="search-bar" type="text" placeholder="Rechercher une idée..." oninput="filterLibrary(this.value)" />
+    <button class="btn-add-post" onclick="openAddIdeaModal()">+ Nouvelle idée</button>
+  </div>
+  <div class="library-grid" id="library-grid"></div>
+</div>
+
+<!-- MODAL GÉNÉRALE -->
+<div class="modal-overlay" id="modal" style="display:none" onclick="closeModalOutside(event)">
+  <div class="modal" id="modal-inner"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CAT = {
+  'TOUCH':          { bg:'#EAF3DE', color:'#27500A', dot:'#2E7D52' },
+  'VOGUE':          { bg:'#EAE8FA', color:'#3C3489', dot:'#5B4FCF' },
+  'Ceramics Evolve':{ bg:'#FDEBD0', color:'#7D4E24', dot:'#C0712A' },
+  'Technique':      { bg:'#D1ECF1', color:'#0C5460', dot:'#1A6B8A' },
+  'Outil':          { bg:'#F3E6F3', color:'#5C2D5C', dot:'#8B4B8B' },
+  'Inspirationnel': { bg:'#F1EFE8', color:'#4A4A45', dot:'#6B7280' },
+};
+const STATUS_DOT = { 'Publié':'#22c55e', 'Planifié':'#f59e0b', "Aujourd'hui":'#ef4444', 'Idée':'#94a3b8' };
+const STATUS_COLORS = {
+  'Publié':         { bg:'#DCFCE7', color:'#14532D' },
+  'Planifié':       { bg:'#FEF9C3', color:'#713F12' },
+  "Aujourd'hui":    { bg:'#FEE2E2', color:'#7F1D1D' },
+  'Idée':           { bg:'#F1F5F9', color:'#475569' },
+};
+
+const TODAY = new Date(2026,5,16); // 16 juin 2026
+let currentYear = 2026, currentMonth = 5; // 0-indexed, 5=juin
+let nextId = 100;
+
+const DEFAULT_POSTS = [
+  {id:1,title:'Elegance — Story Instagram',idea:'Story visuelle sur le modèle Elegance de la collection TOUCH.',date:'2026-06-12',cat:'TOUCH',format:'Story IG',status:'Publié',tags:'#TOUCH #membranearmée',vues:596,couverture:492,interactions:7},
+  {id:2,title:'Urban — Reel VOGUE (IG)',idea:'Reel sur le modèle Urban de la collection VOGUE.',date:'2026-06-10',cat:'VOGUE',format:'Reel IG',status:'Publié',tags:'#VOGUE #Urban',vues:423,couverture:314,interactions:3},
+  {id:3,title:'Urban — Reel VOGUE (FB)',idea:'Reel sur le modèle Urban, version Facebook.',date:'2026-06-10',cat:'VOGUE',format:'Reel FB',status:'Publié',tags:'#VOGUE #Urban',vues:349,couverture:335,interactions:2},
+  {id:4,title:'Catalogue digital',idea:'Reel présentant le catalogue digital en ligne.',date:'2026-06-05',cat:'Outil',format:'Reel FB',status:'Publié',tags:'#catalogue #membranearmée',vues:152,couverture:148,interactions:2},
+  {id:5,title:'Quand la déco sort du salon (Carrousel IG)',idea:'Continuité intérieur/extérieur : reproduire l\'ambiance de son salon dans sa piscine.',date:'2026-06-03',cat:'Inspirationnel',format:'Carrousel IG',status:'Publié',tags:'#déco #piscine #lifestyle',vues:483,couverture:193,interactions:5},
+  {id:6,title:'Quand la déco sort du salon (FB)',idea:'Version Facebook du post lifestyle intérieur/extérieur.',date:'2026-06-01',cat:'Inspirationnel',format:'Multi-médias FB',status:'Publié',tags:'#déco #piscine',vues:265,couverture:186,interactions:5},
+  {id:7,title:'Lancement Ceramics Evolve — les 3 modèles',idea:'"Vous aimez le carrelage ? Découvrez la membrane armée qui lui ressemble — sans les joints." Carrousel 4 slides présentant les 3 modèles avec rendu immergé. CTA vers le configurateur.',date:'2026-06-16',cat:'Ceramics Evolve',format:'Carrousel FB + IG',status:"Aujourd'hui",tags:'#CeramicsEvolve #piscinedesign #membranearmée #rénovationpiscine',vues:null,couverture:null,interactions:null},
+  {id:8,title:'Focus TOUCH — Authentic ou Relax',idea:'"La piscine qui s\'inspire de la nature" — photo HD estivale. Question : "Vous préférez l\'effet pierre ou l\'effet sable ?"',date:'2026-06-23',cat:'TOUCH',format:'Photo HD FB + IG',status:'Planifié',tags:'#TOUCH #Authentic #Relax #membranearmée',vues:null,couverture:null,interactions:null},
+  {id:9,title:'Post technique — membrane armée et chaleur',idea:'"Pourquoi la membrane armée supporte mieux la chaleur estivale que le liner ?" Carrousel pédagogique 4 slides.',date:'2026-06-30',cat:'Technique',format:'Carrousel FB + IG',status:'Planifié',tags:'#technique #membranearmée #vsliner',vues:null,couverture:null,interactions:null},
+  {id:10,title:'Ceramics Evolve — focus rendu immergé',idea:'"On vous avait dit qu\'elle ressemblait au carrelage... voici la preuve."',date:'2026-07-07',cat:'Ceramics Evolve',format:'Reel / Vidéo',status:'Planifié',tags:'#CeramicsEvolve #piscinecéramique',vues:null,couverture:null,interactions:null},
+  {id:11,title:'Lifestyle été — profitez de votre piscine',idea:'"Et vous, vous avez enfin profité de votre piscine ce weekend ?"',date:'2026-07-10',cat:'Inspirationnel',format:'Photo HD',status:'Planifié',tags:'#été2026 #piscine #piscinedereve',vues:null,couverture:null,interactions:null},
+  {id:12,title:'Technique — membrane vs liner en été',idea:'Résistance à la chaleur, UV, décoloration. Angle rassurant pour les particuliers.',date:'2026-07-14',cat:'Technique',format:'Carrousel',status:'Planifié',tags:'#technique #membranearmée #vsliner',vues:null,couverture:null,interactions:null},
+  {id:13,title:'VOGUE Nordic & Legacy — nouveaux modèles',idea:'"L\'élégance nordique entre dans votre piscine." Mise en avant des deux nouveaux modèles.',date:'2026-07-17',cat:'VOGUE',format:'Photo + Story',status:'Planifié',tags:'#VOGUENordic #VOGUELegacy #renolitalkorplan',vues:null,couverture:null,interactions:null},
+  {id:14,title:'Ceramics Evolve — "Carrelage ou membrane ?"',idea:'Jeu visuel : "Devinez lequel est le carrelage, lequel est la membrane RENOLIT."',date:'2026-07-22',cat:'Ceramics Evolve',format:'Photo diptych',status:'Planifié',tags:'#CeramicsEvolve #carrelage #devinez',vues:null,couverture:null,interactions:null},
+  {id:15,title:'Configurateur en ligne',idea:'"Visualisez votre piscine avant de rénover." Capture d\'écran + lien direct.',date:'2026-07-25',cat:'Outil',format:'Vidéo écran',status:'Planifié',tags:'#configurateur #rénovationpiscine',vues:null,couverture:null,interactions:null},
+  {id:16,title:'TOUCH — "Avant de fermer votre piscine..."',idea:'"Imaginez-la avec un nouveau revêtement." Angle fin de saison, photo HD.',date:'2026-07-29',cat:'TOUCH',format:'Photo HD',status:'Planifié',tags:'#TOUCH #findesaison #rénovation',vues:null,couverture:null,interactions:null},
+  {id:17,title:'Avant/après réalisation client — été 2026',idea:'Réalisation d\'un installateur RENOLIT Academy. Tag de l\'installateur si possible.',date:'2026-08-01',cat:'Inspirationnel',format:'Carrousel avant/après',status:'Planifié',tags:'#avantapres #RENOLITAcademy',vues:null,couverture:null,interactions:null},
+];
+
+const DEFAULT_IDEAS = [
+  {id:'i1',cat:'Technique',title:'Pourquoi la membrane armée résiste mieux à la chaleur que le liner ?',format:'Carrousel',type:'Éducatif',used:false},
+  {id:'i2',cat:'Technique',title:'C\'est quoi une soudure bord à bord ?',format:'Carrousel',type:'Éducatif',used:true},
+  {id:'i3',cat:'Technique',title:'Les 5 étapes d\'une rénovation piscine avec membrane armée',format:'Carrousel',type:'Éducatif',used:true},
+  {id:'i4',cat:'Technique',title:'Membrane armée 1,5mm vs 2mm : quelle différence ?',format:'Infographie',type:'Comparatif',used:false},
+  {id:'i5',cat:'Technique',title:'Comment choisir la couleur de sa membrane selon son environnement ?',format:'Carrousel',type:'Conseil',used:false},
+  {id:'i6',cat:'Technique',title:'Qu\'est-ce que l\'antidérapant sur une membrane armée ?',format:'Reel',type:'Éducatif',used:false},
+  {id:'i7',cat:'Technique',title:'Pourquoi choisir un installateur certifié RENOLIT Academy ?',format:'Carrousel',type:'Confiance',used:false},
+  {id:'i8',cat:'Technique',title:'Liner vs membrane armée : le vrai comparatif honnête',format:'Carrousel',type:'Comparatif',used:true},
+  {id:'i9',cat:'Technique',title:'Combien de temps dure une membrane armée RENOLIT ?',format:'Infographie',type:'Éducatif',used:false},
+  {id:'i10',cat:'Technique',title:'Les paramètres eau à vérifier après pose d\'une membrane',format:'Carrousel',type:'Conseil',used:true},
+  {id:'i11',cat:'TOUCH',title:'Focus Authentic : l\'effet pierre qui fait craquer',format:'Photo HD',type:'Visuel',used:false},
+  {id:'i12',cat:'TOUCH',title:'Focus Relax : la chaleur du sable dans votre piscine',format:'Photo HD / Reel',type:'Visuel',used:false},
+  {id:'i13',cat:'TOUCH',title:'Focus Elegance : l\'ardoise revisitée',format:'Photo HD',type:'Visuel',used:false},
+  {id:'i14',cat:'TOUCH',title:'Focus Prestige : l\'énergie de la roche volcanique',format:'Vidéo',type:'Visuel',used:false},
+  {id:'i15',cat:'TOUCH',title:'Focus Sublime : le travertin, entre douceur et authenticité',format:'Photo HD',type:'Visuel',used:false},
+  {id:'i16',cat:'TOUCH',title:'"Quelle membrane TOUCH correspond à votre style ?" — Quiz',format:'Carrousel interactif',type:'Engagement',used:false},
+  {id:'i17',cat:'TOUCH',title:'Avant/après avec TOUCH : transformation complète',format:'Diaporama',type:'Preuve',used:false},
+  {id:'i18',cat:'VOGUE',title:'Focus Nordic : l\'inspiration scandinave (nouveau)',format:'Photo HD',type:'Nouveauté',used:false},
+  {id:'i19',cat:'VOGUE',title:'Focus Legacy : l\'élégance intemporelle (nouveau)',format:'Photo HD',type:'Nouveauté',used:false},
+  {id:'i20',cat:'VOGUE',title:'Focus Urban : design contemporain et sophistiqué',format:'Vidéo',type:'Visuel',used:false},
+  {id:'i21',cat:'VOGUE',title:'VOGUE : la collection inspirée de la déco d\'intérieur',format:'Carrousel',type:'Lifestyle',used:false},
+  {id:'i22',cat:'VOGUE',title:'Votre salon entre dans votre piscine — VOGUE',format:'Photo diptych',type:'Lifestyle',used:true},
+  {id:'i23',cat:'Ceramics Evolve',title:'Présentation : les 3 modèles Ceramics Evolve',format:'Carrousel',type:'Lancement',used:false},
+  {id:'i24',cat:'Ceramics Evolve',title:'"Carrelage ou membrane ? On vous laisse deviner."',format:'Photo',type:'Engagement',used:false},
+  {id:'i25',cat:'Ceramics Evolve',title:'Focus modèle Ashen : texture céramique, rendu immergé',format:'Photo HD / Reel',type:'Visuel',used:false},
+  {id:'i26',cat:'Ceramics Evolve',title:'Ceramics Evolve vs carrelage classique : avantages concrets',format:'Infographie',type:'Comparatif',used:false},
+  {id:'i27',cat:'Ceramics Evolve',title:'Visite d\'une piscine réalisée avec Ceramics Evolve',format:'Vidéo / Reel',type:'Preuve',used:false},
+  {id:'i28',cat:'Ceramics Evolve',title:'Les joints : le problème du carrelage que Ceramics résout',format:'Carrousel',type:'Éducatif',used:false},
+  {id:'i29',cat:'Outil',title:'Configurateur en ligne : visualisez avant de rénover',format:'Vidéo écran',type:'Outil',used:false},
+  {id:'i30',cat:'Outil',title:'Catalogue digital : toutes nos collections en un clic',format:'Photo / Lien',type:'Ressource',used:true},
+  {id:'i31',cat:'Outil',title:'Portfolios couleurs : choisissez en confiance',format:'Photo',type:'Ressource',used:false},
+  {id:'i32',cat:'Outil',title:'Section Inspirations du site : trouvez votre style',format:'Capture écran',type:'Ressource',used:false},
+  {id:'i33',cat:'Outil',title:'Trouver un installateur RENOLIT Academy près de chez vous',format:'Carte / Lien',type:'CTA',used:false},
+  {id:'i34',cat:'Inspirationnel',title:'Réalisation client avant/après — photo soignée',format:'Diaporama',type:'Preuve sociale',used:false},
+  {id:'i35',cat:'Inspirationnel',title:'Piscine + extérieur : continuité intérieur/extérieur',format:'Photo diptych',type:'Lifestyle',used:true},
+  {id:'i36',cat:'Inspirationnel',title:'"Ce weekend, on a profité de la piscine ☀️"',format:'Photo',type:'Engagement',used:false},
+  {id:'i37',cat:'Inspirationnel',title:'Bassins atypiques — formes originales avec membrane RENOLIT',format:'Carrousel',type:'Inspiration',used:false},
+  {id:'i38',cat:'Inspirationnel',title:'Collaboration installateur : mise en avant d\'un projet signé',format:'Photo + Tag',type:'Partenariat',used:false},
+  {id:'i39',cat:'Inspirationnel',title:'Témoignage particulier',format:'Quote + Photo',type:'Confiance',used:false},
+  {id:'i40',cat:'Inspirationnel',title:'"Pensez déjà à la rénovation de l\'automne"',format:'Photo',type:'Saisonnier',used:false},
+];
+
+let posts = JSON.parse(localStorage.getItem('RA_posts') || 'null') || JSON.parse(JSON.stringify(DEFAULT_POSTS));
+let ideas = JSON.parse(localStorage.getItem('RA_ideas') || 'null') || JSON.parse(JSON.stringify(DEFAULT_IDEAS));
+
+function save(){
+  localStorage.setItem('RA_posts', JSON.stringify(posts));
+  localStorage.setItem('RA_ideas', JSON.stringify(ideas));
+  showToast('Sauvegardé !');
+}
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);}
+
+// ── CALENDAR ─────────────────────────────────────────────────────────────────
+function renderCalendar(){
+  const monthNames=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+  document.getElementById('cal-title').textContent = monthNames[currentMonth]+' '+currentYear;
+
+  const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+  const offset = (firstDay === 0) ? 6 : firstDay - 1;
+  const daysInMonth = new Date(currentYear, currentMonth+1, 0).getDate();
+  const daysInPrev = new Date(currentYear, currentMonth, 0).getDate();
+
+  const monthPosts = posts.filter(p => {
+    const d = new Date(p.date);
+    return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+  });
+
+  // KPIs
+  const allMonthPosts = posts.filter(p => {
+    const d = new Date(p.date);
+    return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+  });
+  const published = allMonthPosts.filter(p=>p.status==='Publié').length;
+  const planned = allMonthPosts.filter(p=>p.status==='Planifié'||p.status==="Aujourd'hui").length;
+  const ideas_count = allMonthPosts.filter(p=>p.status==='Idée').length;
+  document.getElementById('kpi-row').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Total ce mois</div><div class="kpi-val">${allMonthPosts.length}</div><div class="kpi-sub">publications</div></div>
+    <div class="kpi"><div class="kpi-label">Publiés</div><div class="kpi-val" style="color:#22c55e">${published}</div><div class="kpi-sub">posts live</div></div>
+    <div class="kpi"><div class="kpi-label">Planifiés</div><div class="kpi-val" style="color:#f59e0b">${planned}</div><div class="kpi-sub">à venir</div></div>
+    <div class="kpi"><div class="kpi-label">Idées</div><div class="kpi-val" style="color:#94a3b8">${ideas_count}</div><div class="kpi-sub">à confirmer</div></div>
+  `;
+
+  const days = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  let html = days.map(d=>`<div class="cal-day-header">${d}</div>`).join('');
+
+  const totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
+
+  for(let i=0;i<totalCells;i++){
+    let dayNum, isCurrentMonth=true, dateStr;
+    if(i<offset){
+      dayNum = daysInPrev - offset + i + 1;
+      isCurrentMonth = false;
+      const pm = currentMonth === 0 ? 11 : currentMonth-1;
+      const py = currentMonth === 0 ? currentYear-1 : currentYear;
+      dateStr = `${py}-${String(pm+1).padStart(2,'0')}-${String(dayNum).padStart(2,'0')}`;
+    } else if(i >= offset + daysInMonth){
+      dayNum = i - offset - daysInMonth + 1;
+      isCurrentMonth = false;
+      const nm = currentMonth === 11 ? 0 : currentMonth+1;
+      const ny = currentMonth === 11 ? currentYear+1 : currentYear;
+      dateStr = `${ny}-${String(nm+1).padStart(2,'0')}-${String(dayNum).padStart(2,'0')}`;
+    } else {
+      dayNum = i - offset + 1;
+      dateStr = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(dayNum).padStart(2,'0')}`;
+    }
+
+    const isToday = dateStr === '2026-06-16';
+    const dayPosts = posts.filter(p=>p.date===dateStr);
+    const isWeekend = (i%7===5||i%7===6);
+
+    let pillsHtml = '';
+    const maxShow = 3;
+    dayPosts.slice(0,maxShow).forEach(p=>{
+      const cs = CAT[p.cat]||{bg:'#eee',color:'#333'};
+      const dotColor = STATUS_DOT[p.status]||'#94a3b8';
+      const fmt = p.format||'';
+      const hasIG = fmt.toLowerCase().includes('ig') || fmt.toLowerCase().includes('instagram') || fmt.toLowerCase().includes('reel') || fmt.toLowerCase().includes('story');
+      const hasFB = fmt.toLowerCase().includes('fb') || fmt.toLowerCase().includes('facebook');
+      let canalBadges = '';
+      if(hasIG && hasFB) canalBadges = `<span style="display:inline-block;background:#C13584;color:white;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;margin-right:2px">IG</span><span style="display:inline-block;background:#1877F2;color:white;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px">FB</span>`;
+      else if(hasIG) canalBadges = `<span style="display:inline-block;background:#C13584;color:white;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px">IG</span>`;
+      else if(hasFB) canalBadges = `<span style="display:inline-block;background:#1877F2;color:white;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px">FB</span>`;
+      pillsHtml += `<div class="post-pill" style="background:${cs.bg};color:${cs.color};border-left-color:${dotColor}" onclick="event.stopPropagation();openPostDetail(${p.id})" title="${p.title}">
+        <span class="pill-title"><span class="pill-status" style="background:${dotColor};display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:3px;vertical-align:middle;"></span>${p.cat}</span>
+        <span class="pill-format" style="display:flex;align-items:center;gap:3px;margin-top:2px">${canalBadges}<span style="opacity:.7">${fmt}</span></span>
+      </div>`;
+    });
+    if(dayPosts.length>maxShow){
+      pillsHtml+=`<div class="more-pills" onclick="event.stopPropagation();openDayPosts('${dateStr}')">+${dayPosts.length-maxShow} autre${dayPosts.length-maxShow>1?'s':''}</div>`;
+    }
+
+    const numHtml = isToday
+      ? `<span class="today-dot">${dayNum}</span>`
+      : `<span style="color:${isCurrentMonth?(isWeekend?'#aaa':'#333'):'#ddd'}">${dayNum}</span>`;
+
+    html+=`<div class="cal-day ${!isCurrentMonth?'other-month':''} ${isToday?'today-cell':''}" onclick="openAddModal('${dateStr}')">
+      <div class="day-num">${numHtml}<span class="add-day-btn" onclick="event.stopPropagation();openAddModal('${dateStr}')">+</span></div>
+      ${pillsHtml}
+    </div>`;
+  }
+  document.getElementById('cal-grid').innerHTML=html;
+}
+
+function prevMonth(){
+  if(currentMonth===0){currentMonth=11;currentYear--;}else{currentMonth--;}
+  renderCalendar();
+}
+function nextMonth(){
+  if(currentMonth===11){currentMonth=0;currentYear++;}else{currentMonth++;}
+  renderCalendar();
+}
+
+// ── POST DETAIL MODAL ────────────────────────────────────────────────────────
+function openPostDetail(id){
+  const p = posts.find(x=>x.id===id);
+  if(!p) return;
+  const cs = CAT[p.cat]||{bg:'#eee',color:'#333'};
+  const sc = STATUS_COLORS[p.status]||{bg:'#eee',color:'#333'};
+  const statsHtml = p.vues!=null ? `<div class="detail-stats">
+    <div class="stat-box"><div class="sv">${p.vues}</div><div class="sl">Vues</div></div>
+    <div class="stat-box"><div class="sv">${p.couverture}</div><div class="sl">Couverture</div></div>
+    <div class="stat-box"><div class="sv">${p.interactions}</div><div class="sl">Interactions</div></div>
+  </div>`:'';
+  const catOpts = Object.keys(CAT).map(c=>`<option value="${c}"${p.cat===c?' selected':''}>${c}</option>`).join('');
+  const statuses = ['Idée','Planifié',"Aujourd'hui",'Publié'];
+  const statusBtns = statuses.map(s=>`<button class="status-btn${p.status===s?' selected':''}" style="background:${STATUS_COLORS[s].bg};color:${STATUS_COLORS[s].color}" onclick="setStatus(${id},'${s}')">${s}</button>`).join('');
+
+  document.getElementById('modal-inner').innerHTML=`
+    <div class="detail-header">
+      <div>
+        <span class="detail-cat" style="background:${cs.bg};color:${cs.color}">${p.cat}</span>
+        <div class="detail-title" style="margin-top:8px">${p.title}</div>
+        <div class="detail-date">${formatDate(p.date)} · ${p.format||'—'}</div>
+      </div>
+    </div>
+    <div style="margin:10px 0 6px;font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.05em;">Statut</div>
+    <div class="status-selector">${statusBtns}</div>
+    ${statsHtml}
+    <div style="margin:10px 0 6px;font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.05em;">Contenu</div>
+    <p class="detail-idea">${p.idea||'—'}</p>
+    ${p.tags?`<div class="detail-tags">${p.tags}</div>`:''}
+    <div class="modal-actions" style="justify-content:space-between">
+      <button class="btn btn-danger" onclick="deletePost(${id})">Supprimer</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="openEditModal(${id})">Modifier</button>
+        <button class="btn" onclick="closeModal()">Fermer</button>
+      </div>
+    </div>`;
+  document.getElementById('modal').style.display='flex';
+}
+
+function setStatus(id,status){
+  const p=posts.find(x=>x.id===id);
+  if(p){p.status=status;save();renderCalendar();openPostDetail(id);}
+}
+
+function deletePost(id){
+  if(!confirm('Supprimer ce post ?')) return;
+  posts=posts.filter(p=>p.id!==id);
+  save();renderCalendar();closeModal();
+}
+
+function formatDate(d){
+  if(!d) return '—';
+  const dt=new Date(d+'T12:00:00');
+  return dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+
+// ── ADD / EDIT MODAL ─────────────────────────────────────────────────────────
+function openAddModal(dateStr){
+  const catOpts=Object.keys(CAT).map(c=>`<option value="${c}">${c}</option>`).join('');
+  document.getElementById('modal-inner').innerHTML=`
+    <h2>Ajouter un post</h2>
+    <label class="field-label">Titre / idée</label>
+    <input type="text" id="m-title" placeholder="Ex: Focus Ceramics Evolve — rendu immergé" />
+    <label class="field-label">Description détaillée</label>
+    <textarea id="m-idea" placeholder="Angle, message clé, call-to-action..."></textarea>
+    <div class="modal-form-row">
+      <div><label class="field-label">Date</label><input type="date" id="m-date" value="${dateStr||'2026-06-16'}" /></div>
+      <div><label class="field-label">Catégorie</label><select id="m-cat">${catOpts}</select></div>
+    </div>
+    <div class="modal-form-row">
+      <div><label class="field-label">Format</label><input type="text" id="m-format" placeholder="Carrousel, Photo HD, Reel..." /></div>
+      <div><label class="field-label">Statut</label><select id="m-status">
+        <option>Idée</option><option>Planifié</option><option>Aujourd'hui</option><option>Publié</option>
+      </select></div>
+    </div>
+    <label class="field-label">Hashtags</label>
+    <input type="text" id="m-tags" placeholder="#membranearmée #piscinedesign" />
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="saveNewPost()">Ajouter</button>
+    </div>`;
+  document.getElementById('modal').style.display='flex';
+}
+
+function openEditModal(id){
+  const p=posts.find(x=>x.id===id);
+  if(!p) return;
+  const catOpts=Object.keys(CAT).map(c=>`<option value="${c}"${p.cat===c?' selected':''}>${c}</option>`).join('');
+  document.getElementById('modal-inner').innerHTML=`
+    <h2>Modifier le post</h2>
+    <label class="field-label">Titre</label>
+    <input type="text" id="m-title" value="${p.title.replace(/"/g,'&quot;')}" />
+    <label class="field-label">Description</label>
+    <textarea id="m-idea">${p.idea||''}</textarea>
+    <div class="modal-form-row">
+      <div><label class="field-label">Date</label><input type="date" id="m-date" value="${p.date}" /></div>
+      <div><label class="field-label">Catégorie</label><select id="m-cat">${catOpts}</select></div>
+    </div>
+    <div class="modal-form-row">
+      <div><label class="field-label">Format</label><input type="text" id="m-format" value="${p.format||''}" /></div>
+      <div><label class="field-label">Statut</label><select id="m-status">
+        ${['Idée','Planifié',"Aujourd'hui",'Publié'].map(s=>`<option${p.status===s?' selected':''}>${s}</option>`).join('')}
+      </select></div>
+    </div>
+    <label class="field-label">Hashtags</label>
+    <input type="text" id="m-tags" value="${p.tags||''}" />
+    <label class="field-label">Vues (si publié)</label>
+    <input type="number" id="m-vues" value="${p.vues||''}" placeholder="Ex: 492" />
+    <div class="modal-form-row">
+      <div><label class="field-label">Couverture</label><input type="number" id="m-couv" value="${p.couverture||''}" /></div>
+      <div><label class="field-label">Interactions</label><input type="number" id="m-inter" value="${p.interactions||''}" /></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" onclick="deletePost(${id})">Supprimer</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="closeModal()">Annuler</button>
+        <button class="btn btn-primary" onclick="saveEditPost(${id})">Enregistrer</button>
+      </div>
+    </div>`;
+  document.getElementById('modal').style.display='flex';
+}
+
+function saveNewPost(){
+  const title=document.getElementById('m-title').value.trim();
+  if(!title){alert('Le titre est obligatoire.');return;}
+  posts.push({
+    id:nextId++,
+    title,
+    idea:document.getElementById('m-idea').value.trim(),
+    date:document.getElementById('m-date').value,
+    cat:document.getElementById('m-cat').value,
+    format:document.getElementById('m-format').value.trim(),
+    status:document.getElementById('m-status').value,
+    tags:document.getElementById('m-tags').value.trim(),
+    vues:null,couverture:null,interactions:null
+  });
+  save();renderCalendar();closeModal();
+}
+
+function saveEditPost(id){
+  const p=posts.find(x=>x.id===id);
+  if(!p) return;
+  p.title=document.getElementById('m-title').value.trim();
+  p.idea=document.getElementById('m-idea').value.trim();
+  p.date=document.getElementById('m-date').value;
+  p.cat=document.getElementById('m-cat').value;
+  p.format=document.getElementById('m-format').value.trim();
+  p.status=document.getElementById('m-status').value;
+  p.tags=document.getElementById('m-tags').value.trim();
+  const v=document.getElementById('m-vues').value;
+  const c=document.getElementById('m-couv').value;
+  const i=document.getElementById('m-inter').value;
+  p.vues=v?parseInt(v):null;
+  p.couverture=c?parseInt(c):null;
+  p.interactions=i?parseInt(i):null;
+  save();renderCalendar();closeModal();
+}
+
+function openDayPosts(dateStr){
+  const dayPosts=posts.filter(p=>p.date===dateStr);
+  const dt=new Date(dateStr+'T12:00:00');
+  const label=dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  let html=`<h2>${label}</h2>`;
+  dayPosts.forEach(p=>{
+    const cs=CAT[p.cat]||{bg:'#eee',color:'#333'};
+    const sc=STATUS_COLORS[p.status]||{bg:'#eee',color:'#333'};
+    html+=`<div style="padding:10px;border:1px solid #eee;border-radius:8px;margin-bottom:8px;cursor:pointer" onclick="openPostDetail(${p.id})">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px">
+        <span style="background:${cs.bg};color:${cs.color};font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px">${p.cat}</span>
+        <span style="background:${sc.bg};color:${sc.color};font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px">${p.status}</span>
+      </div>
+      <div style="font-size:13px;font-weight:600">${p.title}</div>
+      <div style="font-size:11px;color:#888;margin-top:2px">${p.format||'—'}</div>
+    </div>`;
+  });
+  html+=`<div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+    <button class="btn btn-primary" onclick="openAddModal('${dateStr}')">+ Ajouter</button>
+    <button class="btn" onclick="closeModal()">Fermer</button>
+  </div>`;
+  document.getElementById('modal-inner').innerHTML=html;
+  document.getElementById('modal').style.display='flex';
+}
+
+function closeModal(){document.getElementById('modal').style.display='none';}
+function closeModalOutside(e){if(e.target===document.getElementById('modal'))closeModal();}
+
+// ── LIBRARY ──────────────────────────────────────────────────────────────────
+function renderLibrary(filter=''){
+  const cats=Object.keys(CAT);
+  let html='';
+  cats.forEach(cat=>{
+    const catIdeas=ideas.filter(i=>i.cat===cat&&(
+      !filter||i.title.toLowerCase().includes(filter.toLowerCase())||i.type.toLowerCase().includes(filter.toLowerCase())
+    ));
+    if(!catIdeas.length) return;
+    const cs=CAT[cat];
+    html+=`<div class="lib-section">
+      <div class="lib-section-header" style="background:${cs.bg};color:${cs.color}">
+        ${cat} <span class="count" style="background:rgba(0,0,0,.08);color:${cs.color}">${catIdeas.length}</span>
+      </div>`;
+    catIdeas.forEach(idea=>{
+      html+=`<div class="lib-item" onclick="openIdeaDetail('${idea.id}')">
+        <div class="lib-item-title">${idea.title}</div>
+        <div class="lib-item-meta">
+          <span class="lib-badge" style="background:${cs.bg};color:${cs.color}">${idea.format}</span>
+          <span class="lib-badge" style="background:#f1f5f9;color:#64748b">${idea.type}</span>
+          ${idea.used?'<span class="lib-used">✓ Utilisé</span>':''}
+        </div>
+      </div>`;
+    });
+    html+=`<button class="lib-add-btn" onclick="openAddIdeaModal('${cat}')">+ Ajouter une idée ${cat}</button>
+    </div>`;
+  });
+  document.getElementById('library-grid').innerHTML=html||'<p style="color:#888;padding:20px">Aucune idée trouvée.</p>';
+}
+
+function filterLibrary(v){renderLibrary(v);}
+
+function openIdeaDetail(id){
+  const idea=ideas.find(x=>x.id===id);
+  if(!idea) return;
+  const cs=CAT[idea.cat]||{bg:'#eee',color:'#333'};
+  document.getElementById('modal-inner').innerHTML=`
+    <h2>${idea.title}</h2>
+    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
+      <span style="background:${cs.bg};color:${cs.color};font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px">${idea.cat}</span>
+      <span style="background:#f1f5f9;color:#475569;font-size:11px;padding:3px 10px;border-radius:20px">${idea.format}</span>
+      <span style="background:#f1f5f9;color:#475569;font-size:11px;padding:3px 10px;border-radius:20px">${idea.type}</span>
+    </div>
+    <p style="font-size:13px;color:#666;margin-bottom:16px">${idea.title}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="scheduleIdea('${id}')">Planifier ce post</button>
+      <button class="btn" style="background:${idea.used?'#f0fdf4':'white'};color:${idea.used?'#166534':'#444'}" onclick="toggleUsed('${id}')">${idea.used?'✓ Marqué comme utilisé':'Marquer comme utilisé'}</button>
+      <button class="btn btn-danger" onclick="deleteIdea('${id}')">Supprimer</button>
+      <button class="btn" onclick="closeModal()">Fermer</button>
+    </div>`;
+  document.getElementById('modal').style.display='flex';
+}
+
+function toggleUsed(id){
+  const idea=ideas.find(x=>x.id===id);
+  if(idea){idea.used=!idea.used;save();renderLibrary();openIdeaDetail(id);}
+}
+
+function deleteIdea(id){
+  if(!confirm('Supprimer cette idée ?')) return;
+  ideas=ideas.filter(i=>i.id!==id);
+  save();renderLibrary();closeModal();
+}
+
+function scheduleIdea(id){
+  const idea=ideas.find(x=>x.id===id);
+  if(!idea) return;
+  closeModal();
+  showPage('calendar',document.querySelectorAll('.nav-tab')[0]);
+  setTimeout(()=>openAddModal(null,idea),100);
+}
+
+function openAddIdeaModal(defaultCat='TOUCH'){
+  const catOpts=Object.keys(CAT).map(c=>`<option value="${c}"${c===defaultCat?' selected':''}>${c}</option>`).join('');
+  document.getElementById('modal-inner').innerHTML=`
+    <h2>Nouvelle idée</h2>
+    <label class="field-label">Titre de l'idée</label>
+    <input type="text" id="i-title" placeholder="Ex: Focus Authentic — effet pierre naturelle" />
+    <div class="modal-form-row">
+      <div><label class="field-label">Catégorie</label><select id="i-cat">${catOpts}</select></div>
+      <div><label class="field-label">Format</label><input type="text" id="i-format" placeholder="Carrousel, Photo HD, Reel..." /></div>
+    </div>
+    <label class="field-label">Type</label>
+    <input type="text" id="i-type" placeholder="Éducatif, Visuel, Engagement, Nouveauté..." />
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-primary" onclick="saveNewIdea()">Ajouter</button>
+    </div>`;
+  document.getElementById('modal').style.display='flex';
+}
+
+function saveNewIdea(){
+  const title=document.getElementById('i-title').value.trim();
+  if(!title){alert('Le titre est obligatoire.');return;}
+  ideas.push({id:'i'+Date.now(),cat:document.getElementById('i-cat').value,title,format:document.getElementById('i-format').value.trim(),type:document.getElementById('i-type').value.trim()||'Autre',used:false});
+  save();renderLibrary();closeModal();
+}
+
+// ── NAV ──────────────────────────────────────────────────────────────────────
+function showPage(page,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  btn.classList.add('active');
+}
+
+nextId = Math.max(...posts.map(p=>p.id),99)+1;
+renderCalendar();
+renderLibrary();
+</script>
+</body>
+</html>
